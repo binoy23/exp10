@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Authenticated Todo App</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+
+        .app-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px 30px;
+            text-align: center;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header-content { 
+            flex-grow: 1; 
+            text-align: center;
+        }
+
+        .app-header h1 {
+            font-size: 2.5rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .app-header p {
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+
+        /* --- NEW AUTH STYLES --- */
+        .auth-container {
+            padding: 40px;
+            text-align: center;
+            max-width: 400px;
+            margin: 100px auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+        }
+        .auth-container input {
+            margin: 10px 0;
+            padding: 12px;
+            width: 90%;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+        .auth-container button {
+            margin: 8px;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        #authMessage { 
+            margin-top: 15px; 
+            color: #ff6b6b; 
+            font-weight: 500; 
+        }
+        .hidden-app { 
+            display: none; 
+        }
+        /* --- END NEW AUTH STYLES --- */
+        
+        /* ... existing styles below ... */
+
+        .todo-input-section {
+            padding: 30px;
+            background: white;
+        }
+
+        .input-container {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        #todoInput {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #e0e6ed;
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        #todoInput:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .add-btn {
+            padding: 15px 25px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .add-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .add-btn:active {
+            transform: translateY(0);
+        }
+
+        .filters {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .filter-btn {
+            padding: 8px 20px;
+            border: 2px solid #e0e6ed;
+            background: white;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .filter-btn:hover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.05);
+        }
+
+        .filter-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: transparent;
+        }
+
+        .todo-list-container {
+            background: white;
+            min-height: 200px;
+            position: relative;
+        }
+
+        .todo-list {
+            list-style: none;
+            padding: 0 30px;
+        }
+
+        .todo-item {
+            display: flex;
+            align-items: center;
+            padding: 20px 0;
+            border-bottom: 1px solid #f0f4f8;
+            transition: all 0.3s ease;
+            opacity: 0;
+            animation: slideIn 0.3s ease forwards;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .todo-item:hover {
+            background: rgba(102, 126, 234, 0.02);
+            border-radius: 10px;
+            margin: 0 -10px;
+            padding: 20px 10px;
+        }
+
+        .todo-item.completed {
+            opacity: 0.6;
+        }
+
+        .todo-item.completed .todo-text {
+            text-decoration: line-through;
+            color: #888;
+        }
+
+        .todo-checkbox {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #ddd;
+            border-radius: 50%;
+            margin-right: 15px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .todo-checkbox:hover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .todo-checkbox.checked {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: transparent;
+            color: white;
+        }
+
+        .todo-text {
+            flex: 1;
+            font-size: 1.1rem;
+            line-height: 1.4;
+            word-break: break-word;
+        }
+
+        .delete-btn {
+            background: none;
+            border: none;
+            color: #ff6b6b;
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+            opacity: 0;
+        }
+
+        .todo-item:hover .delete-btn {
+            opacity: 1;
+        }
+
+        .delete-btn:hover {
+            background: rgba(255, 107, 107, 0.1);
+            transform: scale(1.1);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 30px;
+            color: #888;
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .empty-state p {
+            font-size: 1.2rem;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 30px;
+            background: #f8fafc;
+            border-top: 1px solid #e0e6ed;
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .clear-btn {
+            background: none;
+            border: 1px solid #ff6b6b;
+            color: #ff6b6b;
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .clear-btn:hover {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .clear-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .clear-btn:disabled:hover {
+            background: none;
+            color: #ff6b6b;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .logout-btn {
+            background: none;
+            color: white;
+            border: 1px solid white;
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background 0.3s;
+        }
+        .logout-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 15px;
+            }
+            
+            .app-header {
+                padding: 30px 20px;
+            }
+            
+            .app-header h1 {
+                font-size: 2rem;
+            }
+            
+            .todo-input-section {
+                padding: 20px;
+            }
+            
+            .input-container {
+                flex-direction: column;
+            }
+            
+            .filters {
+                flex-wrap: wrap;
+            }
+            
+            .todo-list {
+                padding: 0 20px;
+            }
+            
+            .stats {
+                padding: 15px 20px;
+                flex-direction: column;
+                gap: 10px;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="authScreen" class="auth-container">
+        <h2>Welcome</h2>
+        <input type="text" id="authUsername" placeholder="Username">
+        <input type="password" id="authPassword" placeholder="Password">
+        <button id="loginBtn">Login</button>
+        <button id="registerBtn">Register</button>
+        <p id="authMessage"></p>
+    </div>
+
+    <div class="container hidden-app">
+        <header class="app-header">
+            <div class="header-content">
+                <h1>Todo App</h1>
+                <p>A simple, modern to-do list using pure JavaScript.</p>
+            </div>
+            <button id="logoutBtn" class="logout-btn">Logout</button>
+        </header>
+        <section class="todo-input-section">
+            <div class="input-container">
+                <input type="text" id="todoInput" placeholder="Add a new task...">
+                <button id="addBtn" class="add-btn">Add</button>
+            </div>
+            <div class="filters">
+                <button class="filter-btn active" data-filter="all">All</button>
+                <button class="filter-btn" data-filter="active">Active</button>
+                <button class="filter-btn" data-filter="completed">Completed</button>
+            </div>
+        </section>
+        <section class="todo-list-container">
+            <ul id="todoList" class="todo-list"></ul>
+            <div id="emptyState" class="empty-state">
+                <i class="fas fa-clipboard-check"></i>
+                <p>No tasks yet. Add one above!</p>
+            </div>
+        </section>
+        <footer class="stats">
+            <span id="taskCount">0 tasks remaining</span>
+            <button id="clearCompleted" class="clear-btn" disabled>Clear Completed</button>
+        </footer>
+    </div>
+
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+
+    <script>
+        class TodoApp {
+            constructor() {
+                this.token = localStorage.getItem('token'); 
+                this.userId = localStorage.getItem('userId');
+
+                this.todos = [];
+                this.currentFilter = 'all';
+                this.socket = null; // NEW: Property to hold the socket connection
+
+                this.authScreen = document.getElementById('authScreen');
+                this.mainContainer = document.querySelector('.container');
+                this.authUsername = document.getElementById('authUsername');
+                this.authPassword = document.getElementById('authPassword');
+                this.authMessage = document.getElementById('authMessage');
+
+                this.init();
+            }
+
+            async init() {
+                this.bindAuthEvents();
+                
+                if (this.token) {
+                    this.showApp();
+                    this.bindAppEvents();
+                    this.connectWebSocket(); // NEW: Connect WebSocket on startup if logged in
+                    this.todos = await this.fetchTodos();
+                    this.render();
+                    this.updateStats();
+                } else {
+                    this.showAuth();
+                }
+            }
+            
+            // --- NEW WEBSOCKET CONNECTION METHOD ---
+            connectWebSocket() {
+                if (this.socket) return; // Prevent multiple connections
+                if (!this.token) return;
+
+                // Connect to the API server's WebSocket endpoint
+                this.socket = io('http://localhost:3000'); 
+
+                this.socket.on('connect', () => {
+                    console.log('Connected to WebSocket server.');
+                });
+                
+                this.socket.on('disconnect', () => {
+                    console.log('Disconnected from WebSocket server.');
+                });
+
+                // Listen for the 'todoUpdate' event from the server
+                this.socket.on('todoUpdate', async (data) => {
+                    console.log('Real-time update received:', data);
+                    
+                    // Re-fetch and re-render the list immediately upon update signal
+                    this.todos = await this.fetchTodos(); 
+                    this.render(); 
+                    this.updateStats();
+                });
+            }
+
+            // MODIFIED: Renamed to bindAppEvents
+            bindAppEvents() {
+                const todoInput = document.getElementById('todoInput');
+                const addBtn = document.getElementById('addBtn');
+                const todoList = document.getElementById('todoList');
+                const filterBtns = document.querySelectorAll('.filter-btn');
+                const clearBtn = document.getElementById('clearCompleted');
+                const logoutBtn = document.getElementById('logoutBtn');
+
+                // ADDED Logout event
+                logoutBtn.addEventListener('click', () => this.logout());
+
+                // Add todo events
+                addBtn.addEventListener('click', () => this.addTodo());
+                todoInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.addTodo();
+                });
+
+                // Todo list events (using event delegation)
+                todoList.addEventListener('click', (e) => {
+                    const todoId = e.target.closest('.todo-item')?.dataset.id;
+                    
+                    if (e.target.classList.contains('todo-checkbox') || e.target.closest('.todo-checkbox')) {
+                        this.toggleTodo(todoId);
+                    } else if (e.target.classList.contains('delete-btn') || e.target.closest('.delete-btn')) {
+                        this.deleteTodo(todoId);
+                    }
+                });
+
+                // Filter events
+                filterBtns.forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        this.setFilter(e.target.dataset.filter);
+                    });
+                });
+
+                // Clear completed
+                clearBtn.addEventListener('click', () => this.clearCompleted());
+            }
+
+            // --- NEW AUTHENTICATION METHODS (MODIFIED: call connectWebSocket on login) ---
+            bindAuthEvents() {
+                document.getElementById('loginBtn').addEventListener('click', () => this.handleAuth('login'));
+                document.getElementById('registerBtn').addEventListener('click', () => this.handleAuth('register'));
+            }
+
+            showApp() {
+                this.authScreen.style.display = 'none';
+                this.mainContainer.classList.remove('hidden-app');
+            }
+
+            showAuth() {
+                this.authScreen.style.display = 'block';
+                this.mainContainer.classList.add('hidden-app');
+            }
+
+            logout() {
+                localStorage.clear();
+                this.token = null;
+                this.userId = null;
+                this.todos = []; 
+                this.render(); 
+                this.showNotification('Logged out successfully.');
+                this.showAuth();
+                
+                if (this.socket) {
+                    this.socket.disconnect(); // NEW: Disconnect socket on logout
+                    this.socket = null;
+                }
+            }
+
+            async handleAuth(type) {
+                const username = this.authUsername.value.trim();
+                const password = this.authPassword.value.trim();
+                this.authMessage.textContent = '';
+                
+                if (!username || !password) {
+                    this.authMessage.textContent = 'Enter both username and password.';
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`http://localhost:3000/api/${type}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username, password })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (!response.ok) {
+                        this.authMessage.textContent = data.message || `Failed to ${type}.`;
+                        return;
+                    }
+
+                    if (type === 'login') {
+                        this.token = data.token;
+                        this.userId = data.userId;
+                        localStorage.setItem('token', this.token);
+                        localStorage.setItem('userId', this.userId);
+                        
+                        this.showNotification('Login successful!');
+                        this.showApp();
+                        this.bindAppEvents();
+                        this.connectWebSocket(); // NEW: Connect socket after login
+                        this.todos = await this.fetchTodos();
+                        this.render();
+                        this.updateStats();
+                    } else {
+                        this.authMessage.textContent = 'Registration successful. Please log in.';
+                        this.authUsername.value = '';
+                        this.authPassword.value = '';
+                    }
+
+                } catch (error) {
+                    this.authMessage.textContent = 'A network error occurred. Check server connection.';
+                    console.error('Auth Error:', error);
+                }
+            }
+            
+            // --- NEW HEADER HELPER (UNCHANGED) ---
+            getHeaders() {
+                return {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${this.token}`
+                };
+            }
+            
+            // --- MODIFIED API CALLS to include JWT (UNCHANGED) ---
+            async fetchTodos() {
+              if (!this.token) return [];
+              try {
+                const response = await fetch('http://localhost:3000/todos', {
+                  headers: this.getHeaders()
+                });
+
+                if (response.status === 401 || response.status === 403) {
+                    this.logout();
+                    return [];
+                }
+                
+                if (!response.ok) throw new Error('Failed to fetch todos');
+                return await response.json();
+              } catch (error) {
+                console.error('Error fetching todos:', error);
+                this.showNotification('Error fetching tasks!');
+                return [];
+              }
+            }
+
+            async addTodo() {
+                const input = document.getElementById('todoInput');
+                const text = input.value.trim();
+                
+                if (!text) return;
+                
+                try {
+                  const response = await fetch('http://localhost:3000/todos', {
+                    method: 'POST',
+                    headers: this.getHeaders(),
+                    body: JSON.stringify({ text })
+                  });
+                  if (!response.ok) throw new Error('Failed to add todo');
+                  
+                  const newTodo = await response.json();
+                  // Removed manual this.todos.unshift(newTodo) - refresh handled by WebSocket
+                  
+                  this.render();
+                  this.updateStats();
+                  input.value = '';
+                  this.showNotification('Task added successfully!');
+                } catch (error) {
+                  console.error('Error adding todo:', error);
+                  this.showNotification('Error adding task!');
+                }
+            }
+
+            async toggleTodo(id) {
+                const todo = this.todos.find(t => t._id === id);
+                if (!todo) return;
+                
+                try {
+                  const response = await fetch(`http://localhost:3000/todos/${id}`, {
+                    method: 'PATCH',
+                    headers: this.getHeaders()
+                  });
+                  if (!response.ok) throw new Error('Failed to toggle todo');
+                  
+                  // Removed manual todo.completed update - refresh handled by WebSocket
+                  
+                  this.render();
+                  this.updateStats();
+                  
+                  const message = todo.completed ? 'Task completed!' : 'Task marked as active!';
+                  this.showNotification(message);
+                } catch (error) {
+                  console.error('Error toggling todo:', error);
+                  this.showNotification('Error toggling task status!');
+                }
+            }
+
+            async deleteTodo(id) {
+                const todoElement = document.querySelector(`[data-id="${id}"]`);
+                
+                if (todoElement) {
+                  todoElement.style.animation = 'slideOut 0.3s ease forwards';
+                }
+                
+                setTimeout(async () => {
+                  try {
+                    const response = await fetch(`http://localhost:3000/todos/${id}`, {
+                      method: 'DELETE',
+                      headers: this.getHeaders()
+                    });
+                    if (!response.ok) throw new Error('Failed to delete todo');
+                    
+                    // Removed manual this.todos filter - refresh handled by WebSocket
+                    
+                    this.render();
+                    this.updateStats();
+                    this.showNotification('Task deleted!');
+                  } catch (error) {
+                    console.error('Error deleting todo:', error);
+                    this.showNotification('Error deleting task!');
+                  }
+                }, 300);
+            }
+
+            async setFilter(filter) {
+                this.currentFilter = filter;
+                
+                document.querySelectorAll('.filter-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                document.querySelector(`[data-filter="${filter}"]`).classList.add('active');
+                
+                this.render();
+            }
+
+            async clearCompleted() {
+                const completedTodos = this.todos.filter(t => t.completed);
+                if (completedTodos.length === 0) return;
+                
+                try {
+                  for (const todo of completedTodos) {
+                    await fetch(`http://localhost:3000/todos/${todo._id}`, {
+                      method: 'DELETE',
+                      headers: this.getHeaders()
+                    });
+                  }
+                  // Removed manual this.todos filter - refresh handled by WebSocket
+                  
+                  this.render();
+                  this.updateStats();
+                  this.showNotification(`${completedTodos.length} completed task(s) cleared!`);
+                } catch (error) {
+                  console.error('Error clearing completed tasks:', error);
+                  this.showNotification('Error clearing completed tasks!');
+                }
+            }
+
+            getFilteredTodos() {
+                switch (this.currentFilter) {
+                    case 'active':
+                        return this.todos.filter(t => !t.completed);
+                    case 'completed':
+                        return this.todos.filter(t => t.completed);
+                    default:
+                        return this.todos;
+                }
+            }
+
+            render() {
+                const todoList = document.getElementById('todoList');
+                const emptyState = document.getElementById('emptyState');
+                const filteredTodos = this.getFilteredTodos();
+
+                // Clear current list
+                todoList.innerHTML = '';
+
+                if (filteredTodos.length === 0) {
+                    emptyState.classList.remove('hidden');
+                    const emptyMessage = this.getEmptyMessage();
+                    emptyState.querySelector('p').textContent = emptyMessage;
+                } else {
+                    emptyState.classList.add('hidden');
+                }
+
+                filteredTodos.forEach((todo, index) => {
+                    const li = this.createTodoElement(todo, index);
+                    todoList.appendChild(li);
+                });
+            }
+
+            createTodoElement(todo, index) {
+                const li = document.createElement('li');
+                li.className = `todo-item ${todo.completed ? 'completed' : ''}`;
+                li.dataset.id = todo._id;
+                li.style.animationDelay = `${index * 0.1}s`;
+
+                li.innerHTML = `
+                    <div class="todo-checkbox ${todo.completed ? 'checked' : ''}">
+                        ${todo.completed ? '<i class="fas fa-check"></i>' : ''}
+                    </div>
+                    <span class="todo-text">${this.escapeHtml(todo.text)}</span>
+                    <button class="delete-btn">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                `;
+
+                return li;
+            }
+
+            getEmptyMessage() {
+                switch (this.currentFilter) {
+                    case 'active':
+                        return this.todos.length === 0 ? 'No tasks yet. Add one above!' : 'No active tasks! Great job! 🎉';
+                    case 'completed':
+                        return 'No completed tasks yet.';
+                    default:
+                        return 'No tasks yet. Add one above!';
+                }
+            }
+
+            updateStats() {
+                const activeTodos = this.todos.filter(t => !t.completed).length;
+                const completedTodos = this.todos.filter(t => t.completed).length;
+                const taskCount = document.getElementById('taskCount');
+                const clearBtn = document.getElementById('clearCompleted');
+
+                // Update task count
+                const taskText = activeTodos === 1 ? 'task' : 'tasks';
+                taskCount.textContent = `${activeTodos} ${taskText} remaining`;
+
+                // Update clear button state
+                clearBtn.disabled = completedTodos === 0;
+                clearBtn.style.opacity = completedTodos === 0 ? '0.5' : '1';
+            }
+
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            showNotification(message) {
+                // Create notification element
+                const notification = document.createElement('div');
+                notification.className = 'notification';
+                notification.textContent = message;
+                
+                // Add notification styles
+                Object.assign(notification.style, {
+                    position: 'fixed',
+                    top: '20px',
+                    right: '20px',
+                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    color: 'white',
+                    padding: '12px 20px',
+                    borderRadius: '10px',
+                    boxShadow: '0 4px 15px rgba(102, 126, 234, 0.3)',
+                    zIndex: '1000',
+                    fontSize: '0.9rem',
+                    fontWeight: '500',
+                    transform: 'translateX(100%)',
+                    transition: 'transform 0.3s ease'
+                });
+
+                document.body.appendChild(notification);
+
+                // Animate in
+                setTimeout(() => {
+                    notification.style.transform = 'translateX(0)';
+                }, 10);
+
+                // Remove after 3 seconds
+                setTimeout(() => {
+                    notification.style.transform = 'translateX(100%)';
+                    setTimeout(() => {
+                        if (notification.parentNode) {
+                            document.body.removeChild(notification);
+                        }
+                    }, 300);
+                }, 3000);
+            }
+        }
+
+        // Add CSS for animations
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideOut {
+                to {
+                    opacity: 0;
+                    transform: translateX(-100%);
+                }
+            }
+            
+            .notification {
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Initialize the app when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new TodoApp();
+        });
+    </script>
+</body>
+</html>
